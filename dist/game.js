@@ -89,8 +89,8 @@ document.onvisibilitychange=()=>{if(document.hidden&&state==='run')$('go').click
 function range(t){return (t.type===4?3:t.type===6?2.5:2)+.5*Math.max(0,t.lv-1)+(reach[t.type]||0)+(lens===t?0.5:0)}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function update(dt){if(state!=='run')return;let old=time;time=Math.min(300,time+dt);dt=time-old;if(Math.floor(time/10)>Math.floor(old/10))gold+=5;
-if(old<140&&time>=140)note('第二座传送门将在 10 秒后开启');if(old<234&&time>=234)note('水晶甲虫将在 10 秒后从主门出现');
-script.forEach(([start,r,seq,count,gap],w)=>{let wave=waves[w];while(wave.sent<count&&time>=start+gap*wave.sent){let i=wave.sent++,k=seq[i%seq.length],route=r===2?i%2:r;const maxHealth=Math.round(mobs[k][1]*(1+.08*(stage-1)));enemies.push({k,w,route,d:0,maxHealth,health:maxHealth,slow:0,...point(route,0)})}});
+opensAt.forEach((at,r)=>{if(old<at-10&&time>=at-10)note('第 '+(r+1)+' 座传送门将在 10 秒后开启')});if(old<234&&time>=234)note('水晶甲虫将在 10 秒后从主门出现');
+script.forEach(([start,r,seq,count,gap],w)=>{let wave=waves[w];while(wave.sent<count&&time>=start+gap*wave.sent){let i=wave.sent++,k=seq[i%seq.length],active=opensAt.filter(at=>at<=start+gap*i).length,route=(active===1||w===8)?0:(active-1+i)%active;const maxHealth=Math.round(mobs[k][1]*(.9+.09*(stage-1)));enemies.push({k,w,route,d:0,maxHealth,health:maxHealth,slow:0,...point(route,0)})}});
 for(let m of enemies){if(time>=stopUntil&&!(m.frozen>time))m.d+=dt*mobs[m.k][2]*(m.spore>time?.4:m.slow>0?.7:1);
  if(m.burnUntil>=time&&m.tick<=time){m.health-=m.burn;m.tick+=1}
  m.slow-=dt;Object.assign(m,point(m.route,m.d))}
@@ -117,9 +117,10 @@ canvas.width=1020;canvas.height=660;
 function plant(t,x,y){sprite('plant',t.type,t.lv,x,y-3,60)}
 function render(){
  g.imageSmoothingEnabled=false;g.drawImage(terrain,0,0);
- for(let r=0;r<2;r++){
+ for(let r=0;r<paths.length;r++){
   const [x,y]=paths[r][0];
-  g.save();g.globalAlpha=r===1&&time<150?.74:1;sprite('gate',biome,1,pixel(x),pixel(y)-7,76);g.restore();
+  g.save();g.globalAlpha=time<opensAt[r]?.42:1;sprite('gate',biome,1,pixel(x),pixel(y)-7,76);g.restore();
+  if(time<opensAt[r]&&time>=opensAt[r]-10)label(Math.ceil(opensAt[r]-time)+' 秒',pixel(x),pixel(y)+25,17,'#fff');
  }
  if(shield){g.beginPath();g.arc(pixel(core[0]),pixel(core[1]),38,0,Math.PI*2);g.strokeStyle='#ffdb81';g.lineWidth=3;g.stroke()}
  for(const trap of traps)if(!trap.used)sprite('plant',1,1,pixel(trap.x),pixel(trap.y),28);

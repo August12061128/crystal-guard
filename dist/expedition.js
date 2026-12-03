@@ -124,14 +124,14 @@ function enterStage(){
   for(let d=0;d<=lengths[r];d+=.1){const p=point(r,d);road.add([Math.round(p.x),Math.round(p.y)].join())}
  });
  originalWaves.forEach(([start,r,seq,count,gap],i)=>{
-  const mix=stage>1&&i%3===1?[...seq,4+(stage+i)%3]:seq;
-  script[i]=[start,r,mix,count+(i===8?0:Math.floor(stage/2)),gap/(1+.035*(stage-1))];
+  const mix=stage>=2&&i%3===1?[...seq,4+Math.min(stage-2,i%3,2)]:seq;
+  script[i]=[start,r,mix,i===8?1:Math.ceil(count*(.85+.065*(stage-1))),gap/(1+.035*(stage-1))];
  });
  road.add(core.map(Math.round).join());prepare();
 }
 function prepare(){
  bag=checkpoint.slice();reset();
- screen('第 '+stage+' 关 · '+(pos===finalKey?'终点守卫':levels[biome].name),'选择三株出战。点已选植物可取消。');
+ screen('第 '+stage+' 关 · '+(pos===finalKey?'终点守卫':levels[biome].name),'本关 '+paths.length+' 座传送门。'+(paths.length===3?'第三座在 '+opensAt[2]+' 秒开启。':'')+'选择三株出战。');
  const tray=document.createElement('div');tray.className='plant-tray';panel.append(tray);
  for(const i of unlocked){
  const selected=loadout.includes(i);
