@@ -69,10 +69,26 @@ function kind(key){
  const event=((q-r)%3+3)%3;
  return event===1&&unlocked.length===types.length?2:event;
 }
+function cellCenter(key){
+ const [q,r]=key.split(',').map(Number);
+ return [190+Math.sqrt(3)*30*(q+r/2),171+45*r];
+}
+let walking=false;
+async function walkTo(key){
+ if(walking||!graph.get(pos)?.includes(key))return;
+ walking=true;
+ const marker=panel.querySelector('.player-dot');
+ const [x,y]=cellCenter(pos),[u,v]=cellCenter(key);
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const motion=marker.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+u+'px,'+v+'px)'}],
+  {duration:reduced?0:420,easing:'ease-in-out',fill:'forwards'});
+ try{await motion.finished;if(!reduced)await new Promise(done=>setTimeout(done,150));visit(key)}
+ finally{walking=false}
+}
 function world(){
  screen('晶心守卫 · 蜂巢远征','点击白边相邻格探索，可沿已探索的格子原路返回。');
  const legend=document.createElement('div');legend.className='hive-legend';
- for(const [icon,name,color] of [['✧','宝物','#e9b953'],['♧','植物','#7fc693'],['↑','强化','#b799d4'],['◉','起点','white'],['◈','终点','white'],['◎','当前位置','#ffeb91'],['✓','已探索','#c5d5cc']]){const item=document.createElement('span'),mark=document.createElement('b');mark.style.color=color;mark.textContent=icon;item.append(mark,name);legend.append(item)}
+ for(const [icon,name,color] of [['✧','宝物','#e9b953'],['♧','植物','#7fc693'],['↑','强化','#b799d4'],['◉','起点','white'],['◈','终点','white'],['●','当前位置','white'],['✓','已探索','#c5d5cc']]){const item=document.createElement('span'),mark=document.createElement('b');mark.style.color=color;mark.textContent=icon;item.append(mark,name);legend.append(item)}
  panel.append(legend);
  const bg=['#e9b953','#7fc693','#b799d4'];
  const names=['宝物','植物','强化','终点守卫'];
@@ -83,20 +99,22 @@ function world(){
  }).join(' ');
  let svg='<svg class="honeycomb" viewBox="0 0 380 342" aria-label="37 格蜂巢地图">';
  for(const [k] of graph){
-  const [q,r]=k.split(',').map(Number),x=190+Math.sqrt(3)*30*(q+r/2),y=171+45*r;
+  const [x,y]=cellCenter(k);
   const active=graph.get(pos).includes(k),here=k===pos,seen=visited.has(k);
   const start=k===startKey,end=k===finalKey,event=kind(k);
   const caption=start?'起点':end?'终点':names[event];
   svg+='<g transform="translate('+x+' '+y+')" '+(active?'role="button" tabindex="0" data-key="'+k+'" aria-label="'+(seen?'返回':'探索')+caption+'"':'')+'><title>'+caption+'</title>';
   svg+='<polygon points="'+corners+'" fill="'+bg[end?2:event]+'" fill-opacity="'+(seen&&!here?.48:.9)+'" stroke="'+(here?'#ffeb91':active?'#fff':'#536a57')+'" stroke-width="'+(here||active?3:1)+'"/>';
   const icon=start?'◉':end?'◈':seen?'✓':symbols[event];
-  if(here)svg+='<circle r="18" fill="none" stroke="#ffeb91" stroke-width="2"/>';
+
   svg+='<text y="1" dominant-baseline="middle" text-anchor="middle" fill="'+(start||end?'white':'#253d35')+'" font-size="24"'+(start||end?' style="filter:drop-shadow(0 0 2px #435647)"':'')+'>'+icon+'</text></g>';
  }
+ const [x,y]=cellCenter(pos);
+ svg+='<circle class="player-dot" r="7" fill="white" stroke="#496759" stroke-width="1" pointer-events="none" style="transform:translate('+x+'px,'+y+'px);filter:drop-shadow(0 0 3px white)"/>';
  panel.insertAdjacentHTML('beforeend',svg+'</svg>');
  panel.querySelectorAll('[data-key]').forEach(n=>{
-  n.onclick=()=>visit(n.dataset.key);
-  n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();visit(n.dataset.key)}};
+  n.onclick=()=>walkTo(n.dataset.key);
+  n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();walkTo(n.dataset.key)}};
  });
 }
 const sample=a=>a.map(value=>({value,r:Math.random()})).sort((x,y)=>x.r-y.r).map(x=>x.value).slice(0,2);
