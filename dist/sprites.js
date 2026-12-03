@@ -63,13 +63,20 @@ function texture(kind,id,lv=1){
  }
  textureCache.set(key,c);return c;
 }
+const artCache=new Map();
+function art(name,ext='png'){
+ if(!artCache.has(name)){const image=new Image();image.src='art/'+name+'.'+ext;artCache.set(name,image)}
+ return artCache.get(name);
+}
 function sprite(kind,id,lv,x,y,size){
- g.imageSmoothingEnabled=false;g.drawImage(texture(kind,id,lv),Math.round(x-size/2),Math.round(y-size/2),size,size);
+ const image=art(kind+'-'+id+(kind==='plant'?'-'+lv:''));
+ if(!image.naturalWidth)return;
+ const ratio=size/Math.max(image.width,image.height),w=image.width*ratio,h=image.height*ratio;
+ g.drawImage(image,x-w/2,y-h/2,w,h);
 }
 function plantIcon(id){
- const img=document.createElement('img');img.src=texture('plant',id).toDataURL();img.alt='';img.className='pixel-icon';return img;
+ const img=document.createElement('img');img.src=art('plant-'+id+'-1').src;img.alt='';img.className='pixel-icon';return img;
 }
-
 // Palette-indexed 12px inventory tiles, shared by loot rewards and storage.
 const lootPatterns=[
  ['........GG..','.......G..G.','........GG..','.......wW...','......wW....','.....wW.....','...SSS......','..ShhSS.....','.ShhhSS.....','.ShhSS......','.SSSS.......'],

@@ -117,23 +117,21 @@ const originalWaves=script.map(w=>w.slice());
 mobs.push(['🦇',45,1.75,1,7],['🦂',115,1.05,2,11],['🐌',210,.65,2,14]);
 function enterStage(){
  stage++;checkpoint=bag.slice();
- const bend=11+stage%5,turn=3+stage%4,upper=1+stage%3,lower=8+stage%3;
- paths[0]=[[1,upper],[bend,upper],[bend,lower],[turn,lower],[turn,6],[9,6]];
- paths[1]=[[17,11],[bend,11],[bend,lower],...paths[0].slice(3)];
+ setTerrain(stage);
  road.clear();
  paths.forEach((path,r)=>{
-  lengths[r]=path.slice(1).reduce((n,p,i)=>n+Math.abs(p[0]-path[i][0])+Math.abs(p[1]-path[i][1]),0);
-  for(let d=0;d<=lengths[r];d++){const p=point(r,d);road.add([p.x,p.y].join())}
+  lengths[r]=path.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0);
+  for(let d=0;d<=lengths[r];d+=.1){const p=point(r,d);road.add([Math.round(p.x),Math.round(p.y)].join())}
  });
  originalWaves.forEach(([start,r,seq,count,gap],i)=>{
   const mix=stage>1&&i%3===1?[...seq,4+(stage+i)%3]:seq;
   script[i]=[start,r,mix,count+(i===8?0:Math.floor(stage/2)),gap/(1+.035*(stage-1))];
  });
- paintGarden();prepare();
+ road.add(core.map(Math.round).join());prepare();
 }
 function prepare(){
  bag=checkpoint.slice();reset();
- screen('第 '+stage+' 关 · '+(pos===finalKey?'终点守卫':['环晶庭院','雾岭回廊','翡翠峡谷','落星湿地'][(stage-1)%4]),'选择三株出战。点已选植物可取消。');
+ screen('第 '+stage+' 关 · '+(pos===finalKey?'终点守卫':levels[biome].name),'选择三株出战。点已选植物可取消。');
  const tray=document.createElement('div');tray.className='plant-tray';panel.append(tray);
  for(const i of unlocked){
  const selected=loadout.includes(i);
@@ -203,8 +201,8 @@ $('chest').onclick=()=>{
    if(!bag[i])return;
    if(i===7){placing=true;close();note('点击道路放置诱饵');return}
    if(i===1){for(const m of enemies){pulse(1,m.x,m.y);gold+=mobs[m.k][4];kills++}enemies=[]}
-   if(i===5){stopUntil=time+3;pulse(5,9,6)}
-   if(i===6){pulse(6,9,6);note('晶心耐久 +'+Math.min(3,maxHP-hp));hp=Math.min(maxHP,hp+3)}
+   if(i===5){stopUntil=time+3;pulse(5,...core)}
+   if(i===6){pulse(6,...core);note('晶心耐久 +'+Math.min(3,maxHP-hp));hp=Math.min(maxHP,hp+3)}
    sound(({1:92,5:360,6:740})[i]);bag[i]--;close();
    });
   });
