@@ -200,7 +200,7 @@ $('chest').onclick=()=>{
    button('确认使用',()=>{
    if(!bag[i])return;
    if(i===7){placing=true;close();note('点击道路放置诱饵');return}
-   if(i===1){for(const m of enemies){pulse(1,m.x,m.y);gold+=mobs[m.k][4];kills++}enemies=[]}
+   if(i===1){cue('kill');for(const m of enemies){pulse(1,m.x,m.y);gold+=mobs[m.k][4];kills++}enemies=[]}
    if(i===5){stopUntil=time+3;pulse(5,...core)}
    if(i===6){pulse(6,...core);note('晶心耐久 +'+Math.min(3,maxHP-hp));hp=Math.min(maxHP,hp+3)}
    sound(({1:92,5:360,6:740})[i]);bag[i]--;close();

@@ -11,7 +11,7 @@ lengths.forEach((n,r)=>{for(let i=0;i<=n;i++){let p=point(r,i);road.add([p.x,p.y
 const mobs=[['🟢',36,.85,1,5],['🐭',28,1.5,1,6],['🪲',150,.7,2,12],['🪲',680,.8,5,45]];
 const script=[[0,0,[0],8,3],[32,0,[0],12,1.4],[60,0,[1,1,0],12,2],[95,0,[0,0,0,1],20,1],[125,0,[2,0,1],9,2],[150,1,[1,0],14,1.8],[182,2,[2,0,0],18,1.5],[215,2,[1,1,2],18,1.2],[244,0,[3],1,0],[250,2,[1,0,2],24,1]];
 let state,time,gold,hp,kills,towers,enemies,waves,shots,sel,quiet=false,ac;
-function sound(f){if(quiet||!ac)return;let o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(.04,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}
+
 let speed=1,noticeTimer;
 for(const rate of [1,2,4,8]){
  const b=document.createElement('button');
@@ -51,18 +51,18 @@ function controls(){
   button.textContent=title+(cost>gold?'\n还缺 '+(cost-gold)+' 金币':'');
   button.onclick=()=>{
    if(!live()||!sel||gold<cost)return;
-   gold-=cost;apply();sound(500);clearSelection();
+   gold-=cost;apply();clearSelection();
   };
   menu.append(button);return button;
  }
  if(!sel.lv){
   loadout.forEach(type=>{const t=types[type];const choice=action(t.name+'\n'+t.cost[0]+' 金币',t.cost[0],()=>{
-   towers.push({...sel,type,lv:1,cool:0});
+   cue('plant');towers.push({...sel,type,lv:1,cool:0});
   });choice.prepend(plantIcon(type))});
  }else{
   if(bag[3]&&state==='ready')action('绑定透镜',0,()=>lens=sel);
   const costs=types[sel.type].cost;
-  if(sel.lv<3)action('升级至 '+(sel.lv+1)+' 级\n'+costs[sel.lv]+' 金币',costs[sel.lv],()=>sel.lv++);
+  if(sel.lv<3)action('升级至 '+(sel.lv+1)+' 级\n'+costs[sel.lv]+' 金币',costs[sel.lv],()=>{sel.lv++;cue('upgrade')});
   const refund=Math.floor(costs.slice(0,sel.lv).reduce((sum,n)=>sum+n,0)*(bag[0]?1:.7));
   action('拆除\n返还 '+refund+' 金币',0,()=>{gold+=refund;towers=towers.filter(t=>t!==sel)});
  }
@@ -81,10 +81,10 @@ canvas.onclick=e=>{
 $('go').onclick=()=>{
  if(state==='win')return advance();
  if(state==='lose')return prepare();
- if(!ac&&window.AudioContext)ac=new AudioContext();
+ 
  state=state==='run'?'pause':'run';clearSelection();
 };
-$('mute').onclick=()=>{quiet=!quiet;$('mute').textContent='音效：'+(quiet?'关':'开')};
+$('mute').onclick=()=>{quiet=!quiet;if(master)master.gain.value=quiet?0:1;$('mute').textContent='声音：'+(quiet?'关':'开')};
 document.onvisibilitychange=()=>{if(document.hidden&&state==='run')$('go').click()};
 function range(t){return (t.type===4?3:t.type===6?2.5:2)+.5*Math.max(0,t.lv-1)+(reach[t.type]||0)+(lens===t?0.5:0)}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -101,9 +101,9 @@ for(let t of towers){t.cool=Math.max(0,t.cool-dt);if(t.cool>0)continue;
  const target=candidates[0];if(!target)continue;
  attack(t,target);
  t.cool=types[t.type].cd;shots.push({t,x:target.x,y:target.y,end:time+.13})}
-shots=shots.filter(s=>s.end>time);enemies=enemies.filter(m=>{if(m.health<=0){gold+=mobs[m.k][4];kills++;return false}if(m.d>=lengths[m.route]){if(shield)shield=false;else hp=Math.max(0,hp-mobs[m.k][3]);sound(130);return false}return true});
+shots=shots.filter(s=>s.end>time);enemies=enemies.filter(m=>{if(m.health<=0){gold+=mobs[m.k][4];kills++;cue('kill');return false}if(m.d>=lengths[m.route]){if(shield)shield=false;else hp=Math.max(0,hp-mobs[m.k][3]);sound(130);return false}return true});
 waves.forEach((w,i)=>{if(!w.paid&&w.sent===script[i][3]&&!enemies.some(m=>m.w===i)){gold+=15;w.paid=true}});
-if(!hp||time>=300){state=hp?'win':'lose';clearSelection();note((hp?'守护成功！':'宝石已破碎。')+' 剩余耐久 '+hp+' · 击败 '+kills+' 只怪物')}}
+if(!hp||time>=300){state=hp?'win':'lose';cue(state);clearSelection();note((hp?'守护成功！':'宝石已破碎。')+' 剩余耐久 '+hp+' · 击败 '+kills+' 只怪物')}}
 
 const tile=60;
 const pixel=n=>(n-.5)*tile;
@@ -158,5 +158,5 @@ function frame(now){
   const elapsed=Math.min(.1,(now-previous)/1000);
   for(let step=0;step<speed;step++)update(elapsed);
  }
- if(sel&&displayedGold!==gold)controls();displayedGold=gold;previous=now;render();requestAnimationFrame(frame);
+ if(sel&&displayedGold!==gold)controls();displayedGold=gold;previous=now;musicTick();render();requestAnimationFrame(frame);
 }
