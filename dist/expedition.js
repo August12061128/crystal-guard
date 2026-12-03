@@ -52,49 +52,56 @@ function button(text,fn,disabled=false){
 }
 function newRun(){
  bag=Array(8).fill(0);unlocked=[0,1,2];loadout=[0,1,2];reach=[];power=[];maxHP=10;bombFound=false;
- pos='0,0';visited=new Set([pos]);stage=0;reset();world();
+ pos=startKey;visited=new Set([pos]);stage=0;reset();world();
 }
+const startKey='-1,3',finalKey='1,-3';
 const graph=new Map();
-function edge(a,b){
- const k=a.join();if(!graph.has(k))graph.set(k,[]);
- graph.get(k).push(b.join());
-}
-// Three linked hexagonal forks. Direction is always eastward.
-for(let i=0;i<3;i++){
- const x=i*5;
- for(const y of [-1,1]){
-  edge([x,0],[x+1,y]);edge([x+1,y],[x+3,y]);edge([x+3,y],[x+4,0]);
+const directions=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+for(let r=-3;r<=3;r++){
+ for(let q=Math.max(-3,-r-3);q<=Math.min(3,-r+3);q++){
+  graph.set([q,r].join(),directions.map(([dq,dr])=>[q+dq,r+dr])
+   .filter(([x,y])=>Math.max(Math.abs(x),Math.abs(y),Math.abs(x+y))<=3).map(cell=>cell.join()));
  }
- if(i<2)edge([x+4,0],[x+5,0]);
 }
-const finalKey='14,0';
 function kind(key){
  if(key===finalKey)return 3;
- const [x,y]=key.split(',').map(Number);
- return ((x+(y<0?0:1))%3===1&&unlocked.length===8)?2:(x+(y<0?0:1))%3;
+ const [q,r]=key.split(',').map(Number);
+ const event=((q-r)%3+3)%3;
+ return event===1&&unlocked.length===types.length?2:event;
 }
 function world(){
- screen('晶心守卫 · 蜂巢远征','选择相连的亮点前进　｜　金色 宝物　·　绿色 植物　·　紫色 强化');
- const next=graph.get(pos)||[],keys=new Set([...graph.keys(),finalKey]);
- const xy=k=>{const [x,y]=k.split(',').map(Number);return [40+x*60,115+y*65]};
- const colors=['#f3c96c','#85dfa9','#c9a6ff','#fff'];
- let svg='<svg viewBox="0 0 920 235" aria-label="蜂巢路线">';
- for(const [a,bs] of graph)for(const b of bs){const [x,y]=xy(a),[u,v]=xy(b);svg+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+(a===pos?'#fff4b4':'#628472')+'" stroke-width="4"/>'}
- for(const k of keys){
-  const [x,y]=xy(k),endpoint=k==='0,0'||k===finalKey,active=next.includes(k);
-  svg+='<g '+(active?'role="button" tabindex="0" aria-label="'+['宝物','植物','强化','终点'][kind(k)]+'" data-key="'+k+'"':'')+' transform="translate('+x+' '+y+')"><circle r="24" fill="transparent"/>';
-  if(endpoint||active||k===pos)svg+='<circle r="17" fill="none" stroke="'+(endpoint?'white':'#ffebae')+'" style="filter:drop-shadow(0 0 4px white)"/>';
-  svg+='<circle r="10" fill="'+(endpoint?'white':colors[kind(k)])+'" opacity="'+(active||visited.has(k)||endpoint?1:.6)+'"/>';
-  if(k===pos||endpoint)svg+='<text y="34" text-anchor="middle" fill="white" font-size="13">'+(k===pos?'当前位置':k===finalKey?'终点':'起点')+'</text>';
-  svg+='</g>';
+ screen('晶心守卫 · 蜂巢远征','点击白边相邻格探索，可沿已探索的格子原路返回。');
+ const bg=['#e9b953','#7fc693','#b799d4'];
+ const names=['宝物','植物','强化','终点守卫'];
+ const symbols=['✧','♧','↑','◆'];
+ const corners=Array.from({length:6},(_,i)=>{
+  const angle=(60*i-90)*Math.PI/180;
+  return [29*Math.cos(angle),29*Math.sin(angle)].join(',');
+ }).join(' ');
+ let svg='<svg class="honeycomb" viewBox="0 0 380 342" aria-label="37 格蜂巢地图">';
+ for(const [k] of graph){
+  const [q,r]=k.split(',').map(Number),x=190+Math.sqrt(3)*30*(q+r/2),y=171+45*r;
+  const active=graph.get(pos).includes(k),here=k===pos,seen=visited.has(k);
+  const start=k===startKey,end=k===finalKey,event=kind(k);
+  const caption=start?'起点':end?'终点':names[event];
+  svg+='<g transform="translate('+x+' '+y+')" '+(active?'role="button" tabindex="0" data-key="'+k+'" aria-label="'+(seen?'返回':'探索')+caption+'"':'')+'><title>'+caption+'</title>';
+  svg+='<polygon points="'+corners+'" fill="'+bg[end?2:event]+'" fill-opacity="'+(seen&&!here?.48:.9)+'" stroke="'+(here?'#ffeb91':active?'#fff':'#536a57')+'" stroke-width="'+(here||active?3:1)+'"/>';
+  if(start||end)svg+='<circle cy="-6" r="7" fill="white" style="filter:drop-shadow(0 0 3px white)"/>';
+  else svg+='<text y="3" text-anchor="middle" fill="#253d35" font-size="22">'+(seen?'✓':symbols[event])+'</text>';
+  svg+='<text y="17" text-anchor="middle" fill="#192c24" font-size="10" font-weight="bold">'+(here?'你在这里':caption)+'</text></g>';
  }
  panel.insertAdjacentHTML('beforeend',svg+'</svg>');
- panel.querySelectorAll('[data-key]').forEach(n=>{n.onclick=()=>visit(n.dataset.key);n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.click?n.onclick():visit(n.dataset.key)}}});
+ panel.querySelectorAll('[data-key]').forEach(n=>{
+  n.onclick=()=>visit(n.dataset.key);
+  n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();visit(n.dataset.key)}};
+ });
 }
 const sample=a=>a.map(value=>({value,r:Math.random()})).sort((x,y)=>x.r-y.r).map(x=>x.value).slice(0,2);
 function visit(key){
  if(!graph.get(pos)?.includes(key))return;
- pos=key;visited.add(key);
+ pos=key;
+ if(visited.has(key)){world();return}
+ visited.add(key);
  const event=kind(key);
  if(event===0){
   screen('遗落的宝箱','选择一件带走，然后继续前进。');
