@@ -22,8 +22,8 @@ const modes=[
 ];
 let tier=0,mode=modes[0];
 function chooseDifficulty(){
- screen('晶心守卫 · 选择远征难度','难度贯穿本轮探险。怪物抵达晶心时造成伤害。');
- modes.forEach((m,i)=>button(m.name+'　·　'+m.boss+' 只首领／关'+['\n单门起步 · 最多双门','\n单门起步 · 最多三门','\n双门起步 · 最多四门'][i],()=>{
+ panel.hidden=false;panel.replaceChildren();panel.classList.add('difficulty');panel.setAttribute('aria-label','选择难度');
+ modes.forEach((m,i)=>button(m.name,()=>{
   tier=i;mode=m;relics[2][1]='每关增加 '+(40+20*i)+' 初始金币';
   relics[4][1]='每关抵挡前 '+(1+i)+' 次漏怪';relics[5][1]='怪物停止移动 '+(3+i)+' 秒';newRun();
  }));
@@ -58,7 +58,7 @@ function attack(t,target){
  }
 }
 function screen(title,detail=''){
- panel.hidden=false;panel.replaceChildren();
+ panel.classList.remove('difficulty');panel.removeAttribute('aria-label');panel.hidden=false;panel.replaceChildren();
  const h=document.createElement('h2');h.textContent=title;panel.append(h);
  if(detail){const p=document.createElement('p');p.textContent=detail;panel.append(p)}
 }

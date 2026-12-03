@@ -111,7 +111,7 @@ function disk(x,y,r,color){
  g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();
 }
 function label(value,x,y,size,color='#fff'){
- g.fillStyle=color;g.font='bold '+size+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(value,x,y);
+ g.fillStyle=color;g.font=size+'px CrystalPixel, monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(value,x,y);
 }
 canvas.width=1020;canvas.height=660;
 function plant(t,x,y){sprite('plant',t.type,t.lv,x,y-3,60)}
