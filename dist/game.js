@@ -116,7 +116,7 @@ function label(value,x,y,size,color='#fff'){
 canvas.width=1020;canvas.height=660;
 function plant(t,x,y){sprite('plant',t.type,t.lv,x,y-3,60)}
 function render(){
- g.imageSmoothingEnabled=false;g.drawImage(terrain,0,0,canvas.width,canvas.height);
+ g.imageSmoothingEnabled=false;g.drawImage(terrain,0,0);
  for(let r=0;r<2;r++){
   const [x,y]=paths[r][0];
   g.save();g.globalAlpha=r===1&&time<150?.74:1;sprite('gate',biome,1,pixel(x),pixel(y)-7,76);g.restore();
