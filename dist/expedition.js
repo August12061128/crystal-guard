@@ -71,6 +71,9 @@ function kind(key){
 }
 function world(){
  screen('晶心守卫 · 蜂巢远征','点击白边相邻格探索，可沿已探索的格子原路返回。');
+ const legend=document.createElement('div');legend.className='hive-legend';
+ for(const [icon,name,color] of [['✧','宝物','#e9b953'],['♧','植物','#7fc693'],['↑','强化','#b799d4'],['◉','起点','white'],['◈','终点','white'],['◎','当前位置','#ffeb91'],['✓','已探索','#c5d5cc']]){const item=document.createElement('span'),mark=document.createElement('b');mark.style.color=color;mark.textContent=icon;item.append(mark,name);legend.append(item)}
+ panel.append(legend);
  const bg=['#e9b953','#7fc693','#b799d4'];
  const names=['宝物','植物','强化','终点守卫'];
  const symbols=['✧','♧','↑','◆'];
@@ -86,9 +89,9 @@ function world(){
   const caption=start?'起点':end?'终点':names[event];
   svg+='<g transform="translate('+x+' '+y+')" '+(active?'role="button" tabindex="0" data-key="'+k+'" aria-label="'+(seen?'返回':'探索')+caption+'"':'')+'><title>'+caption+'</title>';
   svg+='<polygon points="'+corners+'" fill="'+bg[end?2:event]+'" fill-opacity="'+(seen&&!here?.48:.9)+'" stroke="'+(here?'#ffeb91':active?'#fff':'#536a57')+'" stroke-width="'+(here||active?3:1)+'"/>';
-  if(start||end)svg+='<circle cy="-6" r="7" fill="white" style="filter:drop-shadow(0 0 3px white)"/>';
-  else svg+='<text y="3" text-anchor="middle" fill="#253d35" font-size="22">'+(seen?'✓':symbols[event])+'</text>';
-  svg+='<text y="17" text-anchor="middle" fill="#192c24" font-size="10" font-weight="bold">'+(here?'你在这里':caption)+'</text></g>';
+  const icon=start?'◉':end?'◈':seen?'✓':symbols[event];
+  if(here)svg+='<circle r="18" fill="none" stroke="#ffeb91" stroke-width="2"/>';
+  svg+='<text y="1" dominant-baseline="middle" text-anchor="middle" fill="'+(start||end?'white':'#253d35')+'" font-size="24"'+(start||end?' style="filter:drop-shadow(0 0 2px #435647)"':'')+'>'+icon+'</text></g>';
  }
  panel.insertAdjacentHTML('beforeend',svg+'</svg>');
  panel.querySelectorAll('[data-key]').forEach(n=>{
