@@ -23,6 +23,7 @@ const modes=[
 let tier=0,mode=modes[0];
 function chooseDifficulty(){
  panel.hidden=false;panel.replaceChildren();panel.classList.add('difficulty');panel.setAttribute('aria-label','选择难度');
+ const title=document.createElement('h1');title.textContent='晶心守卫';panel.append(title);
  modes.forEach((m,i)=>button(m.name,()=>{
   tier=i;mode=m;relics[2][1]='每关增加 '+(40+20*i)+' 初始金币';
   relics[4][1]='每关抵挡前 '+(1+i)+' 次漏怪';relics[5][1]='怪物停止移动 '+(3+i)+' 秒';newRun();
