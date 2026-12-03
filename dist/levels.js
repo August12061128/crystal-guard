@@ -21,7 +21,10 @@ function setTerrain(stage){
  biome=(stage-1)%levels.length;
  const mirrored=Math.floor((stage-1)/levels.length)%2===1;
  opensAt=stage===1?[0]:stage<4?[0,stage===2?150:125]:[0,95,stage===4?215:stage===5?182:150];
- const routes=[...levels[biome].roads,thirdRoads[biome]].slice(0,opensAt.length);
+ if(tier===0)opensAt=stage<3?[0]:[0,150];
+ if(tier===2)opensAt=stage<3?[0,0]:stage<5?[0,0,150]:[0,0,125,215];
+ const fourth=[[[17,2],[16,2],[16,4],[9,4],[9,6]],[[13,11],[13,8],[9,8],[9,6]],[[1,8],[5,8],[5,6],[9,6]]];
+ const routes=[...levels[biome].roads,thirdRoads[biome],fourth[biome]].slice(0,opensAt.length);
  paths.length=routes.length;lengths.length=routes.length;
  routes.forEach((route,i)=>{
   paths[i]=route.map(([x,y])=>[mirrored?18-x:x,y]);

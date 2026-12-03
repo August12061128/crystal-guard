@@ -13,12 +13,27 @@ const relics=[
  ['🛡️ 琥珀护符','每关抵挡第一次漏怪'],['⌛ 静时沙漏','怪物停止移动 3 秒'],
  ['💧 晶露药瓶','恢复 3 点晶心耐久'],['🍄 孢子诱饵','道路陷阱，范围减速 60% 持续 4 秒']
 ];
+const pool=[0,1,2,4,5];
+const treasureCells=new Set(['-2,1','1,1','-1,-1','3,0','0,-3']);
+const modes=[
+ {name:'轻松',numbers:.77,health:.78,boss:1,hit:0,attack:1.15,funds:215,range:.2},
+ {name:'标准',numbers:1,health:1,boss:2,hit:1,attack:1.25,funds:240,range:.2},
+ {name:'困难',numbers:1.25,health:1.15,boss:3,hit:2,attack:1.45,funds:300,range:.45}
+];
+let tier=0,mode=modes[0];
+function chooseDifficulty(){
+ screen('晶心守卫 · 选择远征难度','难度贯穿本轮探险。怪物抵达晶心时造成伤害。');
+ modes.forEach((m,i)=>button(m.name+'　·　'+m.boss+' 只首领／关'+['\n单门起步 · 最多双门','\n单门起步 · 最多三门','\n双门起步 · 最多四门'][i],()=>{
+  tier=i;mode=m;relics[2][1]='每关增加 '+(40+20*i)+' 初始金币';
+  relics[4][1]='每关抵挡前 '+(1+i)+' 次漏怪';relics[5][1]='怪物停止移动 '+(3+i)+' 秒';newRun();
+ }));
+}
 const passive=[0,2,3,4],panel=$('panel');
 let bag,unlocked,loadout,reach,power,maxHP,bombFound,lens,shield,traps,placing,stopUntil;
 let pos,stage,visited,checkpoint;
 const priority=m=>m.k===3?2:m.k===2?1:0;
 function attack(t,target){
- const level=t.lv,damage=types[t.type].atk[level-1]*(1+(power[t.type]||0)*.15);
+ const level=t.lv,damage=types[t.type].atk[level-1]*mode.attack*(1+(power[t.type]||0)*.15);
  let hits=[target];
  if(t.type===1)hits=enemies.filter(m=>dist(m,target)<=1);
  if(t.type===3){
@@ -34,7 +49,7 @@ function attack(t,target){
   hits=enemies.filter(m=>{const x=m.x-t.x,y=m.y-t.y;return m.health>0&&x*dx+y*dy>=0&&dist(t,m)<=range(t)&&Math.abs(x*dy-y*dx)<.35}).sort((a,b)=>dist(t,a)-dist(t,b)).slice(0,level+1);
  }
  hits.forEach((m,i)=>m.health-=t.type===3?Math.floor(damage*.7**i):damage);
- if(t.type===2)target.slow=1.8;
+ if(t.type===2)target.slow=1.8+.25*tier;
  if(t.type===5&&!(target.thaw>time)){target.frozen=time+(.6+.2*level)*(target.k===3?.5:1);target.thaw=target.frozen+3}
  if(t.type===7){
   const active=target.burnUntil>time;
@@ -51,7 +66,7 @@ function button(text,fn,disabled=false){
  const b=document.createElement('button');b.textContent=text;b.disabled=disabled;b.onclick=fn;const plantId=types.findIndex(t=>text.startsWith(t.icon));if(plantId>=0){b.textContent=text.slice(types[plantId].icon.length).trimStart();b.prepend(plantIcon(plantId))}panel.append(b);return b;
 }
 function newRun(){
- bag=Array(8).fill(0);unlocked=[0,1,2];loadout=[0,1,2];reach=[];power=[];maxHP=10;bombFound=false;
+ bag=Array(8).fill(0);unlocked=[0,1,2];loadout=[0,1,2];reach=[];power=[];maxHP=12+2*tier;bombFound=false;
  pos=startKey;visited=new Set([pos]);stage=0;reset();world();
 }
 const startKey='-1,3',finalKey='1,-3';
@@ -67,6 +82,7 @@ function kind(key){
  if(key===finalKey)return 3;
  const [q,r]=key.split(',').map(Number);
  const event=((q-r)%3+3)%3;
+ if(event===0&&!treasureCells.has(key))return 4;
  return event===1&&unlocked.length===types.length?2:event;
 }
 function cellCenter(key){
@@ -86,13 +102,13 @@ async function walkTo(key){
  finally{walking=false}
 }
 function world(){
- screen('晶心守卫 · 蜂巢远征','点击白边相邻格探索，可沿已探索的格子原路返回。');
+ screen(mode.name+' · 蜂巢远征','点击白边相邻格探索，可沿已探索的格子原路返回。');
  const legend=document.createElement('div');legend.className='hive-legend';
- for(const [icon,name,color] of [['✧','宝物','#e9b953'],['♧','植物','#7fc693'],['↑','强化','#b799d4'],['◉','起点','white'],['◈','终点','white'],['●','当前位置','white'],['✓','已探索','#c5d5cc']]){const item=document.createElement('span'),mark=document.createElement('b');mark.style.color=color;mark.textContent=icon;item.append(mark,name);legend.append(item)}
+ for(const [icon,name,color] of [['✧','宝物','#e9b953'],['♧','植物','#7fc693'],['↑','强化','#b799d4'],['⚔','守卫战','#b799d4'],['◉','起点','white'],['◈','终点','white'],['●','当前位置','white'],['✓','已探索','#c5d5cc']]){const item=document.createElement('span'),mark=document.createElement('b');mark.style.color=color;mark.textContent=icon;item.append(mark,name);legend.append(item)}
  panel.append(legend);
  const bg=['#e9b953','#7fc693','#b799d4'];
- const names=['宝物','植物','强化','终点守卫'];
- const symbols=['✧','♧','↑','◆'];
+ const names=['宝物','植物','强化','终点守卫','守卫战'];
+ const symbols=['✧','♧','↑','◆','⚔'];
  const corners=Array.from({length:6},(_,i)=>{
   const angle=(60*i-90)*Math.PI/180;
   return [29*Math.cos(angle),29*Math.sin(angle)].join(',');
@@ -104,7 +120,7 @@ function world(){
   const start=k===startKey,end=k===finalKey,event=kind(k);
   const caption=start?'起点':end?'终点':names[event];
   svg+='<g transform="translate('+x+' '+y+')" '+(active?'role="button" tabindex="0" data-key="'+k+'" aria-label="'+(seen?'返回':'探索')+caption+'"':'')+'><title>'+caption+'</title>';
-  svg+='<polygon points="'+corners+'" fill="'+bg[end?2:event]+'" fill-opacity="'+(seen&&!here?.48:.9)+'" stroke="'+(here?'#ffeb91':active?'#fff':'#536a57')+'" stroke-width="'+(here||active?3:1)+'"/>';
+  svg+='<polygon points="'+corners+'" fill="'+bg[end||event===4?2:event]+'" fill-opacity="'+(seen&&!here?.48:.9)+'" stroke="'+(here?'#ffeb91':active?'#fff':'#536a57')+'" stroke-width="'+(here||active?3:1)+'"/>';
   const icon=start?'◉':end?'◈':seen?'✓':symbols[event];
 
   svg+='<text y="1" dominant-baseline="middle" text-anchor="middle" fill="'+(start||end?'white':'#253d35')+'" font-size="24"'+(start||end?' style="filter:drop-shadow(0 0 2px #435647)"':'')+'>'+icon+'</text></g>';
@@ -126,7 +142,7 @@ function visit(key){
  const event=kind(key);
  if(event===0){
   screen('遗落的宝箱','选择一件带走，然后继续前进。');
-  sample(relics.map((_,i)=>i).filter(i=>!(passive.includes(i)&&bag[i])&&!(i===1&&bombFound))).forEach(i=>button(relics[i][0].split(' ')[1]+'\n'+relics[i][1],()=>{bag[i]++;if(i===1)bombFound=true;world()}).prepend(lootIcon(i)));return;
+  sample(pool.filter(i=>!(passive.includes(i)&&bag[i])&&!(i===1&&bombFound))).forEach(i=>button(relics[i][0].split(' ')[1]+'\n'+relics[i][1],()=>{bag[i]++;if(i===1)bombFound=true;world()}).prepend(lootIcon(i)));return;
  }
  if(event===1){
   screen('温室 · 选择新植物');
@@ -153,13 +169,13 @@ function enterStage(){
  });
  originalWaves.forEach(([start,r,seq,count,gap],i)=>{
   const mix=stage>=2&&i%3===1?[...seq,4+Math.min(stage-2,i%3,2)]:seq;
-  script[i]=[start,r,mix,i===8?1:Math.ceil(count*(.85+.065*(stage-1))),gap/(1+.035*(stage-1))];
+  script[i]=[start,r,mix,i===8?mode.boss:Math.ceil(count*mode.numbers*(.85+.045*Math.min(14,stage-1))),i===8?7:gap/(1+.035*Math.min(14,stage-1))];
  });
  road.add(core.map(Math.round).join());prepare();
 }
 function prepare(){
  bag=checkpoint.slice();reset();
- screen('第 '+stage+' 关 · '+(pos===finalKey?'终点守卫':levels[biome].name),'本关 '+paths.length+' 座传送门。'+(paths.length===3?'第三座在 '+opensAt[2]+' 秒开启。':'')+'选择三株出战。');
+ screen('第 '+stage+' 关 · '+(pos===finalKey?'终点守卫':levels[biome].name),'本关 '+paths.length+' 座传送门。'+'首领 '+mode.boss+' 只。'+'选择三株出战。');
  const tray=document.createElement('div');tray.className='plant-tray';panel.append(tray);
  for(const i of unlocked){
  const selected=loadout.includes(i);
@@ -174,7 +190,7 @@ function prepare(){
 }
 function advance(){
  if(pos!==finalKey)return world();
- screen('远征完成','你已守住终点晶心，完成 '+stage+' 场守卫战。');button('开始新的远征',newRun);
+ screen('远征完成','你已守住终点晶心，完成 '+stage+' 场守卫战。');button('开始新的远征',chooseDifficulty);
 }
 const bursts=[];
 function pulse(item,x,y){
@@ -216,7 +232,7 @@ $('chest').onclick=()=>{
  function inventory(){
  screen('探险宝箱',bag.some(Boolean)?'常驻宝物自动生效。':'宝箱是空的，前往金色节点可获得宝物。');
  const grid=document.createElement('div');grid.className='inventory';panel.append(grid);
- bag.forEach((n,i)=>{
+ pool.forEach(i=>{const n=bag[i];
   if(!n){const empty=document.createElement('span');empty.className='slot';grid.append(empty);return}
   const name=relics[i][0].split(' ')[1];
   const blocked=passive.includes(i)||before!=='run'||(i===6&&hp===maxHP)||(i===1&&!enemies.length);
@@ -229,7 +245,7 @@ $('chest').onclick=()=>{
    if(!bag[i])return;
    if(i===7){placing=true;close();note('点击道路放置诱饵');return}
    if(i===1){cue('kill');for(const m of enemies){pulse(1,m.x,m.y);gold+=mobs[m.k][4];kills++}enemies=[]}
-   if(i===5){stopUntil=time+3;pulse(5,...core)}
+   if(i===5){stopUntil=time+3+tier;pulse(5,...core)}
    if(i===6){pulse(6,...core);note('晶心耐久 +'+Math.min(3,maxHP-hp));hp=Math.min(maxHP,hp+3)}
    sound(({1:92,5:360,6:740})[i]);bag[i]--;close();
    });
@@ -242,5 +258,5 @@ $('chest').onclick=()=>{
  }
  inventory();
 };
-newRun();
+newRun();chooseDifficulty();
 requestAnimationFrame(frame);

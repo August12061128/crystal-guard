@@ -30,7 +30,7 @@ function note(message){
 }
 function clearSelection(){sel=null;controls()}
 function reset(){
- bursts.length=0;state='ready';time=0;gold=180+(bag[2]?40:0);hp=maxHP;shield=!!bag[4];lens=null;placing=false;traps=[];stopUntil=0;kills=0;towers=[];enemies=[];
+ bursts.length=0;state='ready';time=0;gold=mode.funds+35*Math.min(14,Math.max(0,stage-1))+(bag[2]?40+20*tier:0);hp=maxHP;shield=bag[4]?1+tier:0;lens=null;placing=false;traps=[];stopUntil=0;kills=0;towers=[];enemies=[];
  waves=script.map(()=>({sent:0,paid:false}));shots=[];clearSelection();note('');
 }
 function live(){return state==='ready'||state==='run'}
@@ -86,11 +86,11 @@ $('go').onclick=()=>{
 };
 $('mute').onclick=()=>{quiet=!quiet;if(master)master.gain.value=quiet?0:1;$('mute').textContent='声音：'+(quiet?'关':'开')};
 document.onvisibilitychange=()=>{if(document.hidden&&state==='run')$('go').click()};
-function range(t){return (t.type===4?3:t.type===6?2.5:2)+.5*Math.max(0,t.lv-1)+(reach[t.type]||0)+(lens===t?0.5:0)}
+function range(t){return (t.type===4?3:t.type===6?2.5:2)+.5*Math.max(0,t.lv-1)+mode.range+(reach[t.type]||0)+(lens===t?0.5:0)}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function update(dt){if(state!=='run')return;let old=time;time=Math.min(300,time+dt);dt=time-old;if(Math.floor(time/10)>Math.floor(old/10))gold+=5;
-opensAt.forEach((at,r)=>{if(old<at-10&&time>=at-10)note('第 '+(r+1)+' 座传送门将在 10 秒后开启')});if(old<234&&time>=234)note('水晶甲虫将在 10 秒后从主门出现');
-script.forEach(([start,r,seq,count,gap],w)=>{let wave=waves[w];while(wave.sent<count&&time>=start+gap*wave.sent){let i=wave.sent++,k=seq[i%seq.length],active=opensAt.filter(at=>at<=start+gap*i).length,route=(active===1||w===8)?0:(active-1+i)%active;const maxHealth=Math.round(mobs[k][1]*(.9+.09*(stage-1)));enemies.push({k,w,route,d:0,maxHealth,health:maxHealth,slow:0,...point(route,0)})}});
+opensAt.forEach((at,r)=>{if(old<at-10&&time>=at-10)note('第 '+(r+1)+' 座传送门将在 10 秒后开启')});if(old<234&&time>=234)note('首领将在 10 秒后从主门出现');
+script.forEach(([start,r,seq,count,gap],w)=>{let wave=waves[w];while(wave.sent<count&&time>=start+gap*wave.sent){let i=wave.sent++,k=seq[i%seq.length],active=opensAt.filter(at=>at<=start+gap*i).length,route=(active===1||w===8)?0:(active-1+i)%active;const maxHealth=Math.round(mobs[k][1]*mode.health*(.9+.065*Math.min(14,stage-1)));enemies.push({k,w,route,d:0,maxHealth,health:maxHealth,slow:0,...point(route,0)})}});
 for(let m of enemies){if(time>=stopUntil&&!(m.frozen>time))m.d+=dt*mobs[m.k][2]*(m.spore>time?.4:m.slow>0?.7:1);
  if(m.burnUntil>=time&&m.tick<=time){m.health-=m.burn;m.tick+=1}
  m.slow-=dt;Object.assign(m,point(m.route,m.d))}
@@ -101,7 +101,7 @@ for(let t of towers){t.cool=Math.max(0,t.cool-dt);if(t.cool>0)continue;
  const target=candidates[0];if(!target)continue;
  attack(t,target);
  t.cool=types[t.type].cd;shots.push({t,x:target.x,y:target.y,end:time+.13})}
-shots=shots.filter(s=>s.end>time);enemies=enemies.filter(m=>{if(m.health<=0){gold+=mobs[m.k][4];kills++;cue('kill');return false}if(m.d>=lengths[m.route]){if(shield)shield=false;else hp=Math.max(0,hp-mobs[m.k][3]);sound(130);return false}return true});
+shots=shots.filter(s=>s.end>time);enemies=enemies.filter(m=>{if(m.health<=0){gold+=mobs[m.k][4];kills++;cue('kill');return false}if(m.d>=lengths[m.route]){if(shield)shield--;else hp=Math.max(0,hp-mobs[m.k][3]-mode.hit);sound(130);return false}return true});
 waves.forEach((w,i)=>{if(!w.paid&&w.sent===script[i][3]&&!enemies.some(m=>m.w===i)){gold+=15;w.paid=true}});
 if(!hp||time>=300){state=hp?'win':'lose';cue(state);clearSelection();note((hp?'守护成功！':'宝石已破碎。')+' 剩余耐久 '+hp+' · 击败 '+kills+' 只怪物')}}
 
